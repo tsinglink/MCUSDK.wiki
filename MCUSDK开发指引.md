@@ -32,6 +32,12 @@
     - [**GPS**](#gps)
         - [1. 通过 `ReceiveResult` 的事件回调获取某个特定设备的 `GPS` 信息](#1-通过-receiveresult-的事件回调获取某个特定设备的-gps-信息)
         - [2. 通过主动查询的方式获取多个设备的 `GPS` 信息](#2-通过主动查询的方式获取多个设备的-gps-信息)
+    - [**裸命令**](#裸命令)
+        - [1. 发送请求](#1-发送请求)
+            - [(1) 发送无响应请求](#1-发送无响应请求)
+            - [(2) 发送阻塞有响应请求](#2-发送阻塞有响应请求)
+        - [2. 解析裸命令](#2-解析裸命令)
+        - [3. 实例](#3-实例)
     - [**错误码**](#错误码)
 
 <!-- /TOC -->
@@ -83,7 +89,7 @@
 登录成功后，可得到一个MC对象，后续可通过该对象与服务器进行交互。
 
 ### 2. 注销
-登录服务器后，服务器会一直保存登录状态，在退出时需要主动 `Logout`进行注销。接口如下：
+登录服务器后，服务器会一直保存登录状态，需要主动 `Logout`进行注销。接口如下：
 ``` java
     /**
      * MCHelper 类
@@ -208,7 +214,7 @@
 ### **TSPlayer**
 在使用与播放实时视频相关的功能时，需要用到播放的工具类 `TSPlayer`</br>
 `TSPlayer` 类中顶定义了众多的视频属性，包括了：视频解码方式、伴音、视频流、设备 `puid`、设备摄像头索引、录像文件 等属性( 每个属性的作用均在 `sdk_demo` 中进行了注释说明 )，具体参考 demo 中的 `TSPlayer.java` 文件</br>
-`TSPlayer` 也是一个自动管理视频播放的类，开发者只需要在开始与结束播放时调用对应的接口即可。
+`TSPlayer` 也是一个自动管理视频播放的类，我们在 `sdk` 中作了一些调用优化，开发者不需要关心视频开始和结束播放时页面资源的引用与释放，这些均交于 `TSPlayer` 进行管理，开发者只需要在开始与结束播放时调用对应的接口即可。
 
 调用方式如下:
 ```java
@@ -350,16 +356,15 @@ DEMO里面封装了一个播放组件`PlayFragment`,该组建是一个`Fragment`
 
 ### 根据时间段回放
 
-根据时间段回放时，传入起始时间和结束时间,如果在这个时间段内有录像,那就可以播放成功.播放时间轴会移动到录像的起播时间点.
+根据时间段回放时，传入起始时间和结束时间,如果在这个时间段内有录像,那就可以播放成功.播放时间轴会移动到录像的时间点.
 
-同时,如果在这个时间段内有多段录像,那会在一段录像播放完成后自动跳到下一段录像.
+同时,如果在这个时间段内有多段录像,那会自动跳到下一段.
 
 开发者只需要根据用户选中的设备和摄像头以及录像开始结束时间等参数，构造一个`StoredFileInfo`对象,然后用这个对象进行回放,同上节所述.
 
-我们提供了一个案例式接口来创建`StoredFileInfo`对象，开发者可以直接使用或者根据需求自行创建一个类似的方法：
+我们提供了一个案例式接口来创建`StoredFileInfo`对象，开发者可以根据需求自行创建一个类似的方法：
 ``` java
     /**
-     * 文件位置：`com.tsinglink.android.mcu.demo` 包下 `Util` 类中 `getStreamFileWithTime()` 方法
      * 创建一个`StoredFileInfo`对象.
      *
      * @param puid     设备的puid
@@ -496,7 +501,7 @@ SDK支持与设备之间双向语音对讲.
     /**
      * MCHelper 类
      * 转动云台(该接口需要云台支持)
-     * 上、下、左、右、停止 的控制
+     * 上、下、左、右以、停止 的控制
      * @param mc     与服务器的连接通道
      * @param puid   云台的设备ID
      * @param resIdx 云台的资源索引
@@ -627,6 +632,123 @@ GPSDataInfo定义如下:
         public int mMaxSpeed;   // 最大速度
         public int mMinSpeed;   // 最小速度
         public long mUTC;       // UTC时间(秒)
+    }
+```
+
+## **裸命令**
+`SDK`支持自定义发送、接收、解析裸命令。
+
+### 1. 发送请求
+合成请求裸命令后，通过`SDK`接口发送请求
+
+#### (1) 发送无响应请求
+无响应请求只是发送一个命令给服务器，不会收到响应。
+接口:
+```java
+    /**
+     * MCHelper 类
+     * 发送自定义消息。
+     *
+     * @param msgBody 要发送的消息。
+     * @param dstType 要发送的目标类型
+     * @param dstID   要发送的目标ID
+     * @param channel 通道对象
+     * @return 0表示发送成功，其它为错误码
+     */
+    public static int requestRawMsgNoResp(String msgBody, byte dstType, String dstID, TSChannel channel) {
+        ...
+    }
+```
+
+#### (2) 发送阻塞有响应请求
+发送请求后，阻塞等待响应。响应报文也是标准的XML格式字符串。
+接口：
+```java
+    /**
+     * MCHelper 类
+     * 发送自定义消息并接收响应。
+     * <p>该接口是阻塞接口。不要在UI线程调用
+     *
+     * @param msgBody 长度必须大于0的数组。发送时，发送消息在数组的第一个元素；而当响应成功接收到时，该元素会被置换为响应消息。
+     * @param dstType 要发送的目标类型
+     * @param dstID   要发送的目标ID
+     * @param channel 通道对象
+     * @return 0表示发送成功，其它为错误码
+     */
+    public static int requestRawResp(String[] msgBody, byte dstType, String dstID, TSChannel channel) {
+        ...
+    }
+```
+
+### 2. 解析裸命令
+收到响应后，按照XML标准解析响应命令
+`SDK`提供接口解析响应报文是有错误码
+```java
+    /**
+     * MCHelper 类
+     * 解析报文是否有错误码
+     * 
+     * @param  msgBody 响应裸命令字符串
+     */
+    public static int parseRespError(String msgBody) {
+        ...
+    }
+```
+
+### 3. 实例
+下面是发送自定义报文，并解析响应报文的例子
+```java
+    /**
+     * mcu_demo 中 SPActivity
+     * 
+     */ 
+    private int writeSPData(byte[] buffer) {
+        String[] msgBody = new String[]{
+                String.format("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n" +
+                                "<M Type=\"ComReq\">\n" +
+                                "\t<C Lang=\"en\" Type=\"C\">\n" +
+                                "\t\t<Res Type=\"SP\" Idx=\"%d\" OptID=\"C_SP_WriteData\">\n" +
+                                "\t\t\t<Param Data=\"%s\" />\n" +
+                                "\t\t</Res>\n" +
+                                "\t</C>\n" +
+                                "</M>",RES_IDX,Base64.encodeToString(buffer, Base64.NO_WRAP))
+        };
+        /*  生成的裸命令格式如下
+            <?xml version="1.0" encoding="UTF-8"?>
+            <M Type="ComReq">
+                <C Type="C" Prio="1" EPID="system">
+                    <Res Type="SP" Idx="0" OptID="C_SP_WriteData">
+                        <Param Data="ERER"></Param>
+                    </Res>
+                </C>
+            </M>
+        */
+
+        try {
+            // 阻塞发送命令，并接收响应
+            int i = MCHelper.requestRawResp(msgBody, C.ROUT_PU, PUID, mChannel);
+            if (i == 0) {
+                // 0表示响应接收成功了。解析一下，看看报文是否正确？
+                // 如果正确，返回0。
+                /*  响应报文如下，即 元素 msgBody[0]
+                    <?xml version="1.0" encoding="UTF-8"?> 
+                    <M Type="ComRsp">
+                        <C Type="C" Prio="1" EPID="system" SPError="0"> 
+                            <Res Type="SP" Idx="0" OptID="C_SP_WriteData" Error="0"> 
+                                <Param />
+                            </Res> 
+                        </C> 
+                    </M>
+                */
+                i = MCHelper.parseRespError(msgBody[0]);
+            }
+            return i;
+        } catch (IOException e) {
+            e.printStackTrace();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+        return -1;
     }
 ```
 
