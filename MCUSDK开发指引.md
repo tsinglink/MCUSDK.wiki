@@ -635,6 +635,40 @@ GPSDataInfo定义如下:
     }
 ```
 
+## 接收事件
+
+由服务器（或者直连设备）发给客户端的一些信息，我们称之为“事件”。其格式为xml字符串。
+
+形如如下格式的字符串：
+
+```java
+ /*
+    <?xml version="1.0" encoding="UTF-8"?>
+    <M Type="Event">
+     <E ID="E_PU_Online" Time="1523852216" Ignore="0" Level="Notify">
+      <Src Type="201" ID="2011152482063">
+       <Res Type="ST" Idx="0" Name="xxxx" Desc="xxxx"></Res>
+      </Src>
+      <Desc SourceIP="xxxx"></Desc>
+     </E>
+    </M>
+*/
+```
+
+可以通过TSEvent内置的分析方法来分析，也可以自己解析xml字符串来获取特定信息
+
+```java
+                            下面是TSEvent的内部定义：
+                              public String mID;    // 事件ID
+                              public long mTime;    // 发生时间，UTC时间，单位秒  
+                              public boolean mIgnore;
+                              public Level mLevel;    // 事件等级
+                              public EventSrc mSrc = new EventSrc(); // 事件源
+                              public Element mDesc;    // 事件描述
+```
+
+其中需要注意的是事件描述是一个xml的Element节点，不同的事件，可以包含一些不同的信息。比如可能有属性，子标签等。事件的定义见《Event.doc》
+
 ## **裸命令**
 `SDK`支持自定义发送、接收、解析裸命令。
 
