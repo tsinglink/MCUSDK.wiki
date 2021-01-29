@@ -1,50 +1,11 @@
+
+
 # **Tsinglink清新互联 MCU 视频安防APP Android SDK开发文档**
-
-<!-- TOC -->
-
-- [**Tsinglink清新互联 MCU 视频安防APP Android SDK开发文档**](#tsinglink清新互联-mcu-视频安防app-android-sdk开发文档)
-    - [**前言**](#前言)
-    - [**基本概念**](#基本概念)
-    - [**调用流程**](#调用流程)
-    - [**登录与注销**](#登录与注销)
-        - [1. 登录](#1-登录)
-        - [2. 注销](#2-注销)
-    - [**获取资源列表**](#获取资源列表)
-    - [**查询设备分组列表**](#查询设备分组列表)
-    - [播放视频](#播放视频)
-        - [**TSPlayer**](#tsplayer)
-        - [**PlayFragment**](#playfragment)
-        - [**通过puid和摄像头索引播放视频**](#通过puid和摄像头索引播放视频)
-    - [**录像查询与回放**](#录像查询与回放)
-        - [录像查询](#录像查询)
-            - [查询前端录像:](#查询前端录像)
-            - [查询云端录像](#查询云端录像)
-        - [录像回放](#录像回放)
-        - [根据时间段回放](#根据时间段回放)
-    - [**本地录像**](#本地录像)
-    - [**本地抓拍**](#本地抓拍)
-    - [**对讲**](#对讲)
-        - [1. **TSTalker**](#1-tstalker)
-        - [2. 开启对讲](#2-开启对讲)
-        - [3. 按住说话](#3-按住说话)
-        - [4. 结束对讲](#4-结束对讲)
-    - [**云台控制**](#云台控制)
-    - [**GPS**](#gps)
-        - [1. 通过 `ReceiveResult` 的事件回调获取某个特定设备的 `GPS` 信息](#1-通过-receiveresult-的事件回调获取某个特定设备的-gps-信息)
-        - [2. 通过主动查询的方式获取多个设备的 `GPS` 信息](#2-通过主动查询的方式获取多个设备的-gps-信息)
-    - [**裸命令**](#裸命令)
-        - [1. 发送请求](#1-发送请求)
-            - [(1) 发送无响应请求](#1-发送无响应请求)
-            - [(2) 发送阻塞有响应请求](#2-发送阻塞有响应请求)
-        - [2. 解析裸命令](#2-解析裸命令)
-        - [3. 实例](#3-实例)
-    - [**错误码**](#错误码)
-
-<!-- /TOC -->
 
 ## **前言**
 - MCU是一款安防实时监控APP,实现的主要功能有：`登录平台`、`获取设备列表`、`观看实时视频`、`控制云台`、`本地录像和抓拍`、`查询设备端和云端录像以及回放`、`多窗口播放` , `对讲`  `接收服务器端发来的事件(或者通知),如设备上下线\摄像头人脸识别等等事件`等功能
 - 导入 `AndroidStudio` 时, 需要把 `sdkdemo` 作为根目录导入
+- 当前版本：2.1.210128.6db7e2a
 
 ## **基本概念**
 - 设备——表示一个视频采集\编码的硬件.比如NVR,IPC,或者装了MPU程序的手机.
@@ -344,7 +305,7 @@ DEMO里面封装了一个播放组件`PlayFragment`,该组建是一个`Fragment`
             .setStoreFile(mSFI)                 // 要回放的录像
             .setPushBlackBuffersOnStop(false)   // 是否在结束播放时清屏
             .setChannel(mMC)    // MC对象
-            .setResultReceiver(receiver)        // 接收播放器底层的一些事件,比如视频的分辨率等等.
+            .setResultReceiver(receiver)        // 接收播放器底层的一些回调,比如视频的分辨率等等.
             .setSoftwareCodec(false);           // 是否使用软解码
         if (mSurfaceView instanceof SurfaceView) {
             builder.setSurfaceView((SurfaceView) mSurfaceView);     // 设置要显示的View
@@ -459,6 +420,7 @@ SDK支持与设备之间双向语音对讲.
     }
 ```
 >`StreamParam` 对象中对一些属性说明如下:
+>
 >>`StreamParam.KEY_INT_AUDIO_ENABLE`----0表示不使能；1表示使能发送音频给对方；2表示使能播放对方发来的音频；大于2表示两者都使能。</br>
 
 在实际应用中可以对该属性设置不同的值:
@@ -557,7 +519,7 @@ SDK支持与设备之间双向语音对讲.
 ## **GPS**
 获取设备的 `GPS` 信息
 
-### 1. 通过 `ReceiveResult` 的事件回调获取某个特定设备的 `GPS` 信息
+### 1. 通过 `ReceiveResult` 回调获取某个特定设备的 `GPS` 信息
 调用接口：`VAHelper.start(...)`
 ``` java
 /**
@@ -580,7 +542,7 @@ SDK支持与设备之间双向语音对讲.
 
 例:
 ```java
-// 创建回掉，GPS数据会通过回调得来。
+// 创建回调，GPS数据会通过回调得来。
 final ResultReceiver rr = new ResultReceiver(new Handler()) {
     @Override
     protected void onReceiveResult(int resultCode, Bundle resultData) {
@@ -641,33 +603,66 @@ GPSDataInfo定义如下:
 
 形如如下格式的字符串：
 
-```java
- /*
-    <?xml version="1.0" encoding="UTF-8"?>
-    <M Type="Event">
-     <E ID="E_PU_Online" Time="1523852216" Ignore="0" Level="Notify">
-      <Src Type="201" ID="2011152482063">
-       <Res Type="ST" Idx="0" Name="xxxx" Desc="xxxx"></Res>
-      </Src>
-      <Desc SourceIP="xxxx"></Desc>
-     </E>
-    </M>
-*/
+### 1.设备上线事件：
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<M Type="Event">
+ <E ID="E_PU_Online" Time="1611885871" Ignore="0" Level="Notify">
+  <Src Type="201" ID="211B06EBFD20DD8">
+   <Res Type="ST" Idx="0" Name="sxp02" Desc=""></Res>
+  </Src>
+  <Desc SourceIP="172.22.173.1"></Desc>
+ </E>
+</M>
 ```
+
+| **事件ID**   | E_PU_Online                                         |
+| :----------- | --------------------------------------------------- |
+| **目标ID**   | 211B06EBFD20DD8，即设备的PUID，表示上线的是哪个设备 |
+| **补充说明** | 当设备连接/登录到平台时产生此事件                   |
+
+### 2.人脸识别事件
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<M Type="Event">
+	<M Type="IVSEvent">
+		<E ID="E_IVS_FaceRecognition" Time="1611890945" Ignore="0" Level="Notify">
+			<Src Type="201" ID="201115200805313935">
+				<Res Type="IV" Idx="0" Name="Camera1" Desc="" />
+			</Src>
+			<Slices>
+				<Slice MillisOffset="1584651" ViewType="Local">
+					<Snapshot ImgFmt="Jpeg" SnapW="420" SnapH="444" >xxx</Snapshot>
+				</Slice>
+			</Slices>
+			<Desc Label="226" Slice="224" Similarity="82" GS="0" />
+			<Desc2 Name="胡xx" ID="342221199803047018" CardID="" Method="face" Temperature="36.5" Mask="0" Gender="1" Role="" ValidStart="0" ValidEnd="0" />
+		</E>
+	</M>
+</M>
+```
+
+| **ID**       | E_IVS_FaceRecognition                                        |
+| ------------ | ------------------------------------------------------------ |
+| **描述**     | Group：组。一般一个识别应用对应一个Group<br />Label：标签。一般一个人用相同的Label<br />Slice：片。一般代表一个人的不同照片<br />Similarity:此次比较任务的相似度，取值1-100，越大说明越相似。 |
+| **描述2**    | Name：人员名称<br />IDCard：人员ID<br />Category：人员类别。<br />Birthday: 出生日期<br />Gender:性别<br />Native: 籍贯<br />Mask:是否戴口罩。【0：未戴，1：戴了】可选<br />Temperature:温度，【格式：39.8，不带单位】可选。<br />Unit：温度单位【0：摄氏度，1：华氏度】可选。<br />SeqID: 【人脸跟踪ID】可选。 |
+| **补充说明** | 当设备识别到人脸时发送该事件。如果`Slice`的ViewType为Base64，表示`Snapshot`标签的值(即报文中的xxx)为人脸图片的Base64字符串，否则`Snapshot`标签的值为人脸图片的HTTP地址（URL）。 |
 
 可以通过TSEvent内置的分析方法来分析，也可以自己解析xml字符串来获取特定信息
 
 ```java
-                            下面是TSEvent的内部定义：
-                              public String mID;    // 事件ID
-                              public long mTime;    // 发生时间，UTC时间，单位秒  
-                              public boolean mIgnore;
-                              public Level mLevel;    // 事件等级
-                              public EventSrc mSrc = new EventSrc(); // 事件源
-                              public Element mDesc;    // 事件描述
+下面是TSEvent的内部定义：
+public String mID;    // 事件ID
+public long mTime;    // 发生时间，UTC时间，单位秒  
+public boolean mIgnore;
+public Level mLevel;    // 事件等级
+public EventSrc mSrc = new EventSrc(); // 事件源
+public Element mDesc;    // 事件描述
 ```
 
-其中需要注意的是事件描述是一个xml的Element节点，不同的事件，可以包含一些不同的信息。比如可能有属性，子标签等。事件的定义见《Event.doc》
+其中需要注意的是事件描述是一个xml的Element节点，不同的事件，可以包含一些不同的信息。比如可能有属性，子标签等。
 
 ## **裸命令**
 `SDK`支持自定义发送、接收、解析裸命令。
