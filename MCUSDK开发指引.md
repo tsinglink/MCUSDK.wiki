@@ -599,11 +599,13 @@ GPSDataInfo定义如下:
 
 ## **接收事件**
 
+### 1.事件
+
 由服务器（或者直连设备）发给客户端的一些信息，我们称之为“事件”。其格式为xml字符串。
 
 形如如下格式的字符串：
 
-### 1.设备上线事件：
+#### （1）设备上线事件：
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -622,7 +624,7 @@ GPSDataInfo定义如下:
 | **目标ID**   | 211B06EBFD20DD8，即设备的PUID，表示上线的是哪个设备 |
 | **补充说明** | 当设备连接/登录到平台时产生此事件                   |
 
-### 2.人脸识别事件
+#### （2）人脸识别事件
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -650,10 +652,28 @@ GPSDataInfo定义如下:
 | **描述2**    | Name：人员名称<br />IDCard：人员ID<br />Category：人员类别。<br />Birthday: 出生日期<br />Gender:性别<br />Native: 籍贯<br />Mask:是否戴口罩。【0：未戴，1：戴了】可选<br />Temperature:温度，【格式：39.8，不带单位】可选。<br />Unit：温度单位【0：摄氏度，1：华氏度】可选。<br />SeqID: 【人脸跟踪ID】可选。 |
 | **补充说明** | 当设备识别到人脸时发送该事件。如果`Slice`的ViewType为Base64，表示`Snapshot`标签的值(即报文中的xxx)为人脸图片的Base64字符串，否则`Snapshot`标签的值为人脸图片的HTTP地址（URL）。 |
 
-可以通过TSEvent内置的分析方法来分析，也可以自己解析xml字符串来获取特定信息
+### 2.接收事件
+
+定义一个监听器并实现MC.OnEventListener接口，可以在onEvent回调方法里收到事件并处理。
 
 ```java
+class MCEventListener implements MC.OnEventListener {
+    private static final String TAG = "Event";
+    public final Context context;
+    MCEventListener(Context context) {
+        this.context = context;
+    }
+    @Override
+    public void onEvent(String eventBody) {
+        TSEvent event = TSEvent.from(eventBody);
+    }
+```
+
+可以通过TSEvent内置的from分析方法来分析，也可以自己解析xml字符串来获取特定信息
+
 下面是TSEvent的内部定义：
+
+```java
 public String mID;    // 事件ID
 public long mTime;    // 发生时间，UTC时间，单位秒  
 public boolean mIgnore;
